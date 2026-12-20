@@ -210,10 +210,9 @@ void VaapiDecoder::process(const std::unique_ptr<C2Work>& work, const std::share
         mFailed = true; finishOutstanding(C2_CORRUPTED); completeEmpty(work, C2_CORRUPTED);
     }
 }
-c2_status_t VaapiDecoder::drain(drain_mode_t mode, const std::shared_ptr<C2BlockPool>& pool) {
-    (void)pool;
+c2_status_t VaapiDecoder::drain(drain_mode_t /*mode*/, const std::shared_ptr<C2BlockPool>& /*pool*/) {
     // Decoders drain on an EOS input work item, preserving its output ordinal.
     // Do not claim support for a standalone drain with no EOS work to complete.
-    return mode == NO_DRAIN ? C2_OK : C2_OMITTED;
+    return C2_BAD_VALUE;
 }
 }

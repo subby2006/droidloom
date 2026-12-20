@@ -11,8 +11,10 @@ public:
     VaapiDecoder(const std::shared_ptr<V4l2DecoderIntf>& intf, c2_node_id_t id);
     ~VaapiDecoder() override;
     static uint32_t profiles();
-    c2_status_t drain_nb(drain_mode_t mode) override {
-        return mode == NO_DRAIN ? C2_OK : C2_OMITTED;
+    c2_status_t drain_nb(drain_mode_t /*mode*/) override {
+        // Codec2 has no NO_DRAIN mode. Standalone drain is unsupported;
+        // end-of-stream input work is handled by process().
+        return C2_BAD_VALUE;
     }
 protected:
     c2_status_t onInit() override;
