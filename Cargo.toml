@@ -8,6 +8,7 @@ members = [
     "android/authentication/droidloom-authentication",
     "runtime/droidloom-applications",
     "runtime/droidloom-audio",
+    "runtime/droidloom-vaapi",
     "runtime/droidloom-audio-protocol",
     "runtime/droidloom-device-protocol",
     "runtime/droidloom-devices",

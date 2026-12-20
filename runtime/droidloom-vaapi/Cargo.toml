@@ -1,0 +1,25 @@
+[package]
+name = "droidloom-vaapi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Kept opt-in until Android playback and portable package builds are qualified.
+vaapi = []
+
+[dependencies]
+clap = { workspace = true, features = ["env"] }
+
+[build-dependencies]
+cc.workspace = true
+pkg-config = "0.3.32"
+
+[dev-dependencies]
+tempfile.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "droidloom-vaapi"
+path = "src/main.rs"
+required-features = ["vaapi"]

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MediaCodecs>
+    <Decoders>
+        <!-- The component is listed only when the host probe succeeds. -->
+        <MediaCodec name="c2.droidloom.vaapi.avc.decoder" type="video/avc" rank="256">
+            <Limit name="size" min="64x64" max="4096x4096" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="concurrent-instances" max="4" />
+            <Feature name="adaptive-playback" />
+            <Attribute name="hardware-accelerated" />
+        </MediaCodec>
+    </Decoders>
+</MediaCodecs>

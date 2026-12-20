@@ -68,6 +68,9 @@ enum Action {
     AndroidBuild {
         #[arg(long)]
         work: PathBuf,
+        /// Build only the desktop VA-API Codec2 adapter and its native dependencies.
+        #[arg(long)]
+        media_only: bool,
         #[arg(long, default_value = "droidloom_x86_64", value_parser = ["droidloom_x86_64", "droidloom_arm64"])]
         product: String,
     },
@@ -364,6 +367,19 @@ fn execute(args: Args) -> Result<()> {
                 },
             ),
         )?;
+        if matches!(
+            args.command,
+            Some(Action::AndroidBuild { media_only: true, .. })
+        ) {
+            if product != "droidloom_x86_64" {
+                return fail("--media-only requires the x86_64 product");
+            }
+            assemble::prepare_inputs(&repo, &work, "x86_64")?;
+            python::prepare(&repo, &work)?;
+            return android::build_targets(
+                &repo, &source, &out, &work, &work, product, jobs, android::VAAPI_TARGETS,
+            );
+        }
         if product == "droidloom_arm64" {
             assemble::mesa_tools(&work, jobs, true)?;
         }

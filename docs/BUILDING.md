@@ -679,6 +679,81 @@ provenance unchanged. Physical
 audio and Android app validation are additional checks; see the
 [audio guide](audio-integration-proposal.md).
 
+### Experimental desktop VA-API decoding
+
+The x86_64 vendor image includes `c2.droidloom.vaapi.avc.decoder`, a non-secure
+8-bit H.264 Codec2 adapter. It advertises a component only when the optional
+host broker probes VA-API Baseline/Main/High support. The software store remains
+available when the endpoint, driver or required profiles are absent. HEVC, VP9,
+AV1, secure decoding and encoding are outside this initial implementation.
+
+The broker uses the host's FFmpeg and VA-API libraries, avoiding a second Intel
+media driver inside Android. Build it on the distribution where it will run;
+FFmpeg's shared-library ABI differs across distributions. It is deliberately
+opt-in and is not yet included in the portable pacman/Debian/RPM payload:
+
+```console
+# Debian/Ubuntu build prerequisites: libavcodec-dev libavutil-dev libva-dev pkg-config
+# Arch build prerequisites: ffmpeg libva pkgconf
+cargo test --locked -j 1 -p droidloom-vaapi --features vaapi
+cargo build --locked -j 1 -p droidloom-vaapi --features vaapi
+./target/debug/droidloom-vaapi --probe --render-node /dev/dri/renderD128
+```
+
+The ignored hardware test generates a synthetic H.264 stream with B-frames,
+compares hardware-decoded I420 pixels against FFmpeg's software reference, and
+repeats after EOS and flush using the same frame IDs:
+
+```console
+cargo test --locked -j 1 -p droidloom-vaapi --features vaapi --test hardware -- --ignored
+```
+
+It needs `ffmpeg`, `ffprobe`, a working VA-API encoder/decoder and permission to
+open the render node. Hosted CI runs the CPU-only protocol tests, including an
+absent GPU; this is not evidence of accelerated playback.
+
+To compile just the Android adapter, use an otherwise prepared build machine:
+
+```console
+mkdir -p .work/arch/build
+cargo run --locked -j 1 -p droidloom-update -- -j 1 android-build --media-only --work "$PWD/.work/arch/build"
+```
+
+This can materialize the pinned sparse AOSP source and base inputs, but avoids
+building the translator, Android apps and complete vendor image. It does not
+install anything. `.github/workflows/vaapi.yml` provides host tests followed by
+this focused Android build. Its artifact contains the build log and
+`vaapi-android-bundle.tar.gz`, which preserves the Android install paths of the
+service, its transitive vendor shared-library dependencies, init and VINTF files,
+and codec XML. `dependencies.txt` records the bundled ELF files and the platform
+libraries supplied by the matching Android base. Artifact creation fails if a
+non-platform dependency is missing. Deploy the complete bundle into a matching
+vendor image. Installing the service ELF alone can prevent Codec2 registration
+and block apps that enumerate codecs at startup.
+The workflow runs on the experimental feature branch and supports manual
+invocation once present on a repository's default branch. Android compilation
+still requires substantial disk and memory; inspect its logs if a hosted runner
+exhausts either. No release or package publication is performed.
+
+After building and installing a matching vendor image, experimental host setup
+requires installing the native `droidloom-vaapi` binary under `/usr/bin`, the two
+`packaging/systemd/user/droidloom-vaapi*` unit files under the user-unit directory,
+and `packaging/systemd/user/droidloom-vaapi.conf` as a `droidloom.service.d/vaapi.conf`
+drop-in. The drop-in orders and couples the socket to the Android cell, preserving
+the bind-mounted socket inode across broker restarts. Reload user units, enable
+`droidloom-vaapi.socket`, and restart Droidloom. These are explicit development
+installation steps; building this branch never alters a running instance.
+
+The render node comes from `/etc/droidloom/runtime.env`, with
+`/dev/dri/renderD128` as the standalone default. The per-connection systemd service
+limits concurrent sessions and memory. It accepts bounded compressed access units,
+requires VA-API surfaces from FFmpeg (no silent software decoding), and copies
+8-bit decoded pixels into Android graphic blocks. This initial path has GPU-to-CPU
+readback and IPC copies; it does not claim zero-copy decoding. EOS arrives through
+an EOS input work item; standalone Codec2 drain requests are not supported yet.
+Hardware advertisement, Codec2 lifecycle, seeking/resolution changes and real app
+playback must be validated before this experimental backend is shipped by default.
+
 ## 4. Exercise package installation
 
 ```console

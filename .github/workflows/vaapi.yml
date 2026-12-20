@@ -1,0 +1,98 @@
+name: Experimental VA-API decoder
+
+on:
+  push:
+    branches: [codex/vaapi-h264-decoder]
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Build the Android Codec2 adapter (large download)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vaapi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install native decoder development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libavcodec-dev libavutil-dev libva-dev pkg-config
+      - name: Build and test the host decoder without a GPU
+        run: |
+          set -o pipefail
+          cargo test --locked -j 2 -p droidloom-vaapi --features vaapi 2>&1 | tee vaapi-host-tests.log
+          cargo build --locked -j 2 -p droidloom-vaapi --features vaapi
+          if target/debug/droidloom-vaapi --probe --render-node /dev/nonexistent; then
+            echo 'An absent GPU was incorrectly advertised as usable'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vaapi-host-validation
+          path: vaapi-host-tests.log
+
+  android:
+    needs: host
+    if: github.event_name == 'push' || inputs.android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    container:
+      image: archlinux:base-devel
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - name: Install the documented Arch build prerequisites
+        run: |
+          pacman -Syu --noconfirm --needed git rustup rsync curl unzip zip meson ninja pkgconf llvm clang glslang \
+            spirv-llvm-translator bison flex android-tools erofs-utils e2fsprogs python python-yaml \
+            python-mako ccache mesa libdrm wayland libxkbcommon libpipewire
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare an unprivileged build user
+        run: |
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          # The container's IPv6 route can blackhole archive.mesa3d.org.
+          # Keep pinned downloads on IPv4 and bound connection retries.
+          runuser -u builder -- sh -c 'printf "%s\n" ipv4 "connect-timeout = 30" > "$HOME/.curlrc"'
+          runuser -u builder -- rustup toolchain install 1.93.0 --profile minimal
+          df -h "$GITHUB_WORKSPACE"
+      - name: Build only the x86_64 Codec2 service and its native dependencies
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p .work/vaapi-android
+          chown -R builder:builder .work
+          runuser -u builder -- cargo run --locked -j 2 -p droidloom-update -- -j 2 \
+            android-build --media-only --work "$GITHUB_WORKSPACE/.work/vaapi-android" \
+            2>&1 | tee vaapi-android-build.log
+      - name: Bundle the Android service and its vendor library dependencies
+        run: |
+          runuser -u builder -- rustc --edition=2021 tools/droidloom-vaapi-bundle.rs -o .work/droidloom-vaapi-bundle
+          runuser -u builder -- .work/droidloom-vaapi-bundle "$GITHUB_WORKSPACE" \
+            "$GITHUB_WORKSPACE/.work/vaapi-android/android-out/target/product/droidloom_x86_64" \
+            "$GITHUB_WORKSPACE/.work/vaapi-android-bundle"
+          tar -C .work/vaapi-android-bundle -czf vaapi-android-bundle.tar.gz .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vaapi-android-validation
+          path: |
+            vaapi-android-build.log
+            vaapi-android-bundle.tar.gz
+            .work/vaapi-android-bundle/dependencies.txt
+          include-hidden-files: true
