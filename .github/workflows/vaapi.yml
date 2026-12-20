@@ -66,6 +66,9 @@ jobs:
         run: |
           useradd -m builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
+          # The container's IPv6 route can blackhole archive.mesa3d.org.
+          # Keep pinned downloads on IPv4 and bound connection retries.
+          runuser -u builder -- sh -c 'printf "%s\n" ipv4 "connect-timeout = 30" > "$HOME/.curlrc"'
           runuser -u builder -- rustup toolchain install 1.93.0 --profile minimal
           df -h "$GITHUB_WORKSPACE"
       - name: Build only the x86_64 Codec2 service and its native dependencies
