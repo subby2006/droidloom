@@ -1,0 +1,16 @@
+[Unit]
+Description=Droidloom VA-API video decoder session
+PartOf=droidloom.service
+
+[Service]
+EnvironmentFile=-/etc/droidloom/runtime.env
+ExecStart=/usr/bin/droidloom-vaapi
+StandardInput=socket
+StandardOutput=inherit
+StandardError=journal
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=512M
+TasksMax=16
+LimitCORE=0

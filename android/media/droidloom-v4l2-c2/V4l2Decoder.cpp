@@ -148,9 +148,9 @@ uint32_t decoderV4l2Fourcc(DecoderCodec codec) {
 }
 
 V4l2DecoderIntf::V4l2DecoderIntf(const std::shared_ptr<C2ReflectorHelper>& reflector,
-                                 DecoderCodec codec)
+                                 DecoderCodec codec, const char* componentName)
     : V4l2InterfaceBase(reflector,
-                        decoderComponentName(codec),
+                        componentName ? componentName : decoderComponentName(codec),
                         C2Component::KIND_DECODER,
                         decoderMediaType(codec)),
       mCodec(codec) {

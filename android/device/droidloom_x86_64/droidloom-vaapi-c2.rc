@@ -1,0 +1,5 @@
+service vendor.media-c2-vaapi /vendor/bin/hw/android.hardware.media.c2-service.droidloom-vaapi
+    class main
+    user mediacodec
+    group mediacodec
+    interface aidl android.hardware.media.c2.IComponentStore/default

@@ -30,7 +30,8 @@ uint32_t decoderV4l2Fourcc(DecoderCodec codec);
 
 class V4l2DecoderIntf : public V4l2InterfaceBase {
 public:
-    V4l2DecoderIntf(const std::shared_ptr<C2ReflectorHelper>& reflector, DecoderCodec codec);
+    V4l2DecoderIntf(const std::shared_ptr<C2ReflectorHelper>& reflector, DecoderCodec codec,
+                    const char* componentName = nullptr);
     ~V4l2DecoderIntf() override = default;
 
     DecoderCodec codec() const { return mCodec; }

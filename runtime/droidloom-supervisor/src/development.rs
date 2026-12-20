@@ -2031,6 +2031,7 @@ fn create_private_dev(spec: &CellSpec, root: &Path) -> Result<(), DevelopmentErr
         "push",
         "audio",
         "gpu",
+        "vaapi",
         "haptics",
         "camera",
         "fingerprint",
@@ -2051,7 +2052,7 @@ fn create_private_dev(spec: &CellSpec, root: &Path) -> Result<(), DevelopmentErr
             }
             let target = if matches!(
                 name,
-                "audio" | "gpu" | "haptics" | "camera" | "fingerprint" | "location"
+                "audio" | "gpu" | "vaapi" | "haptics" | "camera" | "fingerprint" | "location"
             ) {
                 root.join("dev/socket/droidloom").join(name)
             } else {

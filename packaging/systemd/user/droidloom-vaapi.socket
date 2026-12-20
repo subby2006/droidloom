@@ -1,0 +1,14 @@
+[Unit]
+Description=Droidloom VA-API video decoding endpoint
+PartOf=droidloom.service
+
+[Socket]
+ListenStream=%t/droidloom/vaapi.sock
+SocketMode=0666
+DirectoryMode=0700
+Accept=yes
+MaxConnections=4
+RemoveOnStop=true
+
+[Install]
+WantedBy=droidloom.service

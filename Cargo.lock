@@ -904,6 +904,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "droidloom-vaapi"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "clap",
+ "pkg-config",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "droidloom-vulkan"
 version = "0.1.0"
 dependencies = [

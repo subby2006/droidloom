@@ -53,6 +53,7 @@ pub const TARGETS: &[&str] = &[
     "vendorimage",
     "dex2oat",
 ];
+pub const VAAPI_TARGETS: &[&str] = &["android.hardware.media.c2-service.droidloom-vaapi"];
 pub const AUDIO_TARGETS: &[&str] = &["com.android.hardware.audio.droidloom", "libaudiobase"];
 pub const TASK_BACKEND_TARGETS: &[&str] = &[
     "services",
