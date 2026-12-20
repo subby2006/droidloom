@@ -722,7 +722,14 @@ cargo run --locked -j 1 -p droidloom-update -- -j 1 android-build --media-only -
 This can materialize the pinned sparse AOSP source and base inputs, but avoids
 building the translator, Android apps and complete vendor image. It does not
 install anything. `.github/workflows/vaapi.yml` provides host tests followed by
-this focused Android build, with logs and the service ELF retained as artifacts.
+this focused Android build. Its artifact contains the build log and
+`vaapi-android-bundle.tar.gz`, which preserves the Android install paths of the
+service, its transitive vendor shared-library dependencies, init and VINTF files,
+and codec XML. `dependencies.txt` records the bundled ELF files and the platform
+libraries supplied by the matching Android base. Artifact creation fails if a
+non-platform dependency is missing. Deploy the complete bundle into a matching
+vendor image. Installing the service ELF alone can prevent Codec2 registration
+and block apps that enumerate codecs at startup.
 The workflow runs on the experimental feature branch and supports manual
 invocation once present on a repository's default branch. Android compilation
 still requires substantial disk and memory; inspect its logs if a hosted runner

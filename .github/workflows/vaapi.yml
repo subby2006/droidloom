@@ -80,11 +80,19 @@ jobs:
           runuser -u builder -- cargo run --locked -j 2 -p droidloom-update -- -j 2 \
             android-build --media-only --work "$GITHUB_WORKSPACE/.work/vaapi-android" \
             2>&1 | tee vaapi-android-build.log
+      - name: Bundle the Android service and its vendor library dependencies
+        run: |
+          runuser -u builder -- rustc --edition=2021 tools/droidloom-vaapi-bundle.rs -o .work/droidloom-vaapi-bundle
+          runuser -u builder -- .work/droidloom-vaapi-bundle "$GITHUB_WORKSPACE" \
+            "$GITHUB_WORKSPACE/.work/vaapi-android/android-out/target/product/droidloom_x86_64" \
+            "$GITHUB_WORKSPACE/.work/vaapi-android-bundle"
+          tar -C .work/vaapi-android-bundle -czf vaapi-android-bundle.tar.gz .
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: vaapi-android-validation
           path: |
             vaapi-android-build.log
-            .work/vaapi-android/android-out/target/product/droidloom_x86_64/vendor/bin/hw/android.hardware.media.c2-service.droidloom-vaapi
+            vaapi-android-bundle.tar.gz
+            .work/vaapi-android-bundle/dependencies.txt
           include-hidden-files: true
